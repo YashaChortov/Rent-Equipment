@@ -1,0 +1,27 @@
+﻿@page
+@model RentEquipment.UI.Areas.Admin.Pages.Categories.CreateModel
+@{
+    ViewData["Title"] = "Добавление категории";
+}
+
+<h1>Добавить категорию</h1>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <form method="post">
+            <div class="text-danger" asp-validation-summary="ModelOnly"></div>
+            <div class="mb-3">
+                <label asp-for="Category.Name" class="form-label">Название</label>
+                <input asp-for="Category.Name" class="form-control" />
+                <span asp-validation-for="Category.Name" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Category.NormalizedName" class="form-label">NormalizedName (англ. kebab-case)</label>
+                <input asp-for="Category.NormalizedName" class="form-control" placeholder="e.g. power-tools" />
+                <span asp-validation-for="Category.NormalizedName" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn btn-primary">Создать</button>
+            <a asp-page="./Index" class="btn btn-secondary">Назад</a>
+        </form>
+    </div>
+</div>

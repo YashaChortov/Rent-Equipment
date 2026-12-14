@@ -1,0 +1,49 @@
+﻿@page
+@model RentEquipment.UI.Areas.Admin.Pages.Equipments.EditModel
+
+@{
+    ViewData["Title"] = "Редактирование";
+}
+
+<h1>Редактировать оборудование</h1>
+<hr />
+<div class="row">
+    <div class="col-md-6">
+        <form method="post" enctype="multipart/form-data">
+            <div class="text-danger" asp-validation-summary="ModelOnly"></div>
+            <input type="hidden" asp-for="Equipment.Id" />
+            <input type="hidden" asp-for="Equipment.Image" />
+
+            <div class="mb-3">
+                <label asp-for="Equipment.Name" class="form-label">Название</label>
+                <input asp-for="Equipment.Name" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Equipment.Description" class="form-label">Описание</label>
+                <input asp-for="Equipment.Description" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Equipment.Price" class="form-label">Цена</label>
+                <input asp-for="Equipment.Price" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Equipment.CategoryId" class="form-label">Категория</label>
+                <select asp-for="Equipment.CategoryId" class="form-select" asp-items="Model.Categories"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Image" class="form-label">Новое изображение (если нужно заменить)</label>
+                <input asp-for="Image" type="file" class="form-control" accept="image/*" />
+                @if (!string.IsNullOrEmpty(Model.Equipment.Image))
+                {
+                    <div class="mt-2">
+                        <img src="@Model.Equipment.Image" alt="Текущее" style="max-height: 120px;" />
+                    </div>
+                }
+            </div>
+
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+            <a asp-page="./Index" class="btn btn-secondary">Назад</a>
+        </form>
+    </div>
+</div>

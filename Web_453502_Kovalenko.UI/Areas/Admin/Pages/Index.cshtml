@@ -1,0 +1,45 @@
+﻿@page
+@model RentEquipment.UI.Areas.Admin.Pages.IndexModel
+
+@{
+    ViewData["Title"] = "Панель управления";
+}
+
+<h1 class="mb-4">Панель администратора</h1>
+
+<div class="row">
+    <!-- Карточка: Оборудование -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title"><i class="bi bi-tools"></i> Оборудование</h5>
+                <p class="card-text">Управление каталогом: добавление, редактирование и удаление товаров.</p>
+                <a asp-page="/Equipments/Index" class="btn btn-primary mt-auto">Перейти к списку</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Карточка: Категории -->
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title"><i class="bi bi-tags"></i> Категории</h5>
+                <p class="card-text">Управление категориями оборудования (дрели, перфораторы и т.д.).</p>
+                <a asp-page="/Categories/Index" class="btn btn-primary mt-auto">Перейти к списку</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Сюда потом можно добавлять новые карточки (например, Заказы) -->
+    @*
+    <div class="col-md-4 mb-4">
+        <div class="card h-100 shadow-sm">
+            <div class="card-body d-flex flex-column">
+                <h5 class="card-title"><i class="bi bi-cart"></i> Заказы</h5>
+                <p class="card-text">Просмотр оформленных заказов клиентов.</p>
+                <a asp-page="/Orders/Index" class="btn btn-primary mt-auto">Перейти к списку</a>
+            </div>
+        </div>
+    </div>
+    *@
+</div>

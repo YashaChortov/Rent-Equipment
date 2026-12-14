@@ -1,0 +1,45 @@
+﻿@page
+@model RentEquipment.UI.Areas.Admin.Pages.Equipments.CreateModel
+
+@{
+    ViewData["Title"] = "Добавление";
+}
+
+<h1>Добавить оборудование</h1>
+<hr />
+<div class="row">
+    <div class="col-md-6">
+        <form method="post" enctype="multipart/form-data">
+            <div class="text-danger" asp-validation-summary="ModelOnly"></div>
+
+            <div class="mb-3">
+                <label asp-for="Equipment.Name" class="form-label">Название</label>
+                <input asp-for="Equipment.Name" class="form-control" />
+                <span asp-validation-for="Equipment.Name" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Equipment.Description" class="form-label">Описание</label>
+                <input asp-for="Equipment.Description" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Equipment.Price" class="form-label">Цена</label>
+                <input asp-for="Equipment.Price" class="form-control" />
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Equipment.CategoryId" class="form-label">Категория</label>
+                <select asp-for="Equipment.CategoryId" class="form-select" asp-items="Model.Categories"></select>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Image" class="form-label">Изображение</label>
+                <input asp-for="Image" type="file" class="form-control" accept="image/*" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Создать</button>
+            <a asp-page="./Index" class="btn btn-secondary">Назад</a>
+        </form>
+    </div>
+</div>

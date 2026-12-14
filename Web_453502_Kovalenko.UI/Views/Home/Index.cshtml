@@ -1,0 +1,87 @@
+﻿@model List<ListDemo>
+
+
+<!-- Заголовок из ViewData вместо старого <h1> -->
+<h1>@ViewData["Title"]</h1>
+
+<h2>Список</h2>
+<!-- Упорядоченный список через цикл for -->
+<ol type="A">
+	@for (int i = 0; i < 5; i++)
+	{
+		<li>Элемент @(i+1) списка</li>
+	}
+</ol>
+
+<hr />
+
+<!-- Форма с методом get -->
+<form method="post" action="">
+	<!-- Выпадающий список на основе модели SelectList -->
+	<div class="row mb-3">
+		<label class="col-sm-2 col-form-label">Список</label>
+		<div class="col-sm-10">
+			<!-- Из модели создаём SelectList: value = Id, text = Name -->
+			<select class="form-select" name="selDemo" asp-items="@(new SelectList(Model, "Id", "Name"))">
+				<option value="">Выберите элемент</option>
+			</select>
+		</div>
+	</div>
+
+	<!-- Поле ввода текста (имя) -->
+	<div class="row mb-3">
+		<label for="name" class="col-sm-2 col-form-label">Имя</label>
+		<div class="col-sm-10">
+			<input type="text" class="form-control" id="name" name="name" placeholder="Введите имя">
+		</div>
+	</div>
+
+	<!-- Поле ввода email -->
+	<div class="row mb-3">
+		<label for="email" class="col-sm-2 col-form-label">Email</label>
+		<div class="col-sm-10">
+			<input type="email" class="form-control" id="email" name="email" placeholder="Введите email">
+		</div>
+	</div>
+
+	<!-- Радио-кнопки (пол) -->
+	<fieldset class="row mb-3">
+		<legend class="col-form-label col-sm-2 pt-0">Пол</legend>
+		<div class="col-sm-10">
+			<div class="form-check">
+				<input class="form-check-input" type="radio" name="gender" id="male" value="male">
+				<label class="form-check-label" for="male">Мужской</label>
+			</div>
+			<div class="form-check">
+				<input class="form-check-input" type="radio" name="gender" id="female" value="female">
+				<label class="form-check-label" for="female">Женский</label>
+			</div>
+		</div>
+	</fieldset>
+
+	<!-- Чек-боксы (интересы) -->
+	<fieldset class="row mb-3">
+		<legend class="col-form-label col-sm-2 pt-0">Интересы</legend>
+		<div class="col-sm-10">
+			<div class="form-check">
+				<input class="form-check-input" type="checkbox" name="interests" id="sport" value="sport">
+				<label class="form-check-label" for="sport">Спорт</label>
+			</div>
+			<div class="form-check">
+				<input class="form-check-input" type="checkbox" name="interests" id="music" value="music">
+				<label class="form-check-label" for="music">Музыка</label>
+			</div>
+			<div class="form-check">
+				<input class="form-check-input" type="checkbox" name="interests" id="cinema" value="cinema">
+				<label class="form-check-label" for="cinema">Кино</label>
+			</div>
+		</div>
+	</fieldset>
+
+	<!-- Кнопка отправки -->
+	<div class="row mb-3">
+		<div class="col-sm-10 offset-sm-2">
+			<button type="submit" class="btn btn-primary">Отправить</button>
+		</div>
+	</div>
+</form>

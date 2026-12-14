@@ -1,0 +1,10 @@
+﻿@{
+    var total = (decimal)ViewData["Total"];
+    var count = (int)ViewData["Count"];
+}
+
+<a asp-controller="Cart" asp-action="Index" class="navbar-text ms-auto text-white-50">
+    @total.ToString("0.0") руб
+    <i class="bi bi-cart"></i>
+    (@count)
+</a>

@@ -1,0 +1,20 @@
+﻿@{
+    // Получаем имя текущего контроллера и области из маршрута
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString()?.ToLower() ?? "";
+    var area = ViewContext.RouteData.Values["area"]?.ToString()?.ToLower() ?? "";
+}
+
+<!-- меню сайта -->
+<a class="navbar-brand badge bg-primary" asp-controller="Home" asp-action="Index">Аренда спецтехники</a>
+<div class="navbar-nav">
+    <a class="nav-item nav-link @(controller == "home" ? "active" : "")"
+       asp-controller="Home" asp-action="Index">О нас</a>
+
+    <a class="nav-item nav-link @(controller == "product" ? "active" : "")"
+       asp-controller="Product" asp-action="Index">Каталог</a>
+
+    <a class="nav-item nav-link @(controller == "admin" && area == "admin" ? "active" : "")"
+       asp-area="Admin" asp-controller="Admin" asp-action="Index">Администрирование</a>
+
+</div>
+<!-- меню сайта - конец -->

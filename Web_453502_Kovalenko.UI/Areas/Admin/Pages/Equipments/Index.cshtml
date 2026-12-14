@@ -1,0 +1,83 @@
+﻿@page
+@model RentEquipment.UI.Areas.Admin.Pages.Equipments.IndexModel
+
+@{
+    ViewData["Title"] = "Оборудование";
+    int prev = Model.EquipmentList.CurrentPage == 1 ? 1 : Model.EquipmentList.CurrentPage - 1;
+    int next = Model.EquipmentList.CurrentPage == Model.EquipmentList.TotalPages
+               ? Model.EquipmentList.TotalPages
+               : Model.EquipmentList.CurrentPage + 1;
+}
+
+<h1>Оборудование</h1>
+
+<p>
+    <a asp-page="./Create" class="btn btn-primary">Добавить новое</a>
+</p>
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Название</th>
+            <th>Описание</th>
+            <th>Цена</th>
+            <th>Категория</th>
+            <th>Изображение</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var item in Model.EquipmentList.Items)
+        {
+            <tr>
+                <td>@item.Name</td>
+                <td>@item.Description</td>
+                <td>@item.Price.ToString("0.00")</td>
+                <td>@item.Category?.Name</td>
+                <td>
+                    @if (!string.IsNullOrEmpty(item.Image))
+                    {
+                        <img src="@item.Image" style="max-height: 60px; border-radius: 4px;" alt="img" />
+                    }
+                </td>
+                <td>
+                    <a asp-page="./Edit" asp-route-id="@item.Id" class="btn btn-sm btn-outline-primary">Ред.</a>
+                    <a asp-page="./Details" asp-route-id="@item.Id" class="btn btn-sm btn-outline-info">Детали</a>
+                    <a asp-page="./Delete" asp-route-id="@item.Id" class="btn btn-sm btn-outline-danger">Удалить</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<!-- ПАГИНАЦИЯ -->
+@if (Model.EquipmentList.TotalPages > 1)
+{
+    <nav aria-label="Page navigation">
+        <ul class="pagination justify-content-center mt-4">
+
+            <!-- Кнопка "Назад" -->
+            <li class="page-item @(Model.EquipmentList.CurrentPage == 1 ? "disabled" : "")">
+                <a class="page-link" asp-page="./Index" asp-route-pageNo="@prev" aria-label="Previous">
+                    <span aria-hidden="true">&laquo;</span>
+                </a>
+            </li>
+
+            <!-- Номера страниц -->
+            @for (int i = 1; i <= Model.EquipmentList.TotalPages; i++)
+            {
+                <li class="page-item @(i == Model.EquipmentList.CurrentPage ? "active" : "")">
+                    <a class="page-link" asp-page="./Index" asp-route-pageNo="@i">@i</a>
+                </li>
+            }
+
+            <!-- Кнопка "Вперед" -->
+            <li class="page-item @(Model.EquipmentList.CurrentPage == Model.EquipmentList.TotalPages ? "disabled" : "")">
+                <a class="page-link" asp-page="./Index" asp-route-pageNo="@next" aria-label="Next">
+                    <span aria-hidden="true">&raquo;</span>
+                </a>
+            </li>
+
+        </ul>
+    </nav>
+}
