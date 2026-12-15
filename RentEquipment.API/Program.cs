@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using RentEquipment.API.Data;
 using RentEquipment.API.EndPoints;
 
@@ -36,6 +38,36 @@ builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Progr
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<RentEquipment.API.Use_Cases.SaveImage>();
 
+// 1. Получаем настройки Keycloak
+var keycloakConfig = builder.Configuration.GetSection("Keycloak");
+var host = keycloakConfig["Host"];
+var realm = keycloakConfig["Realm"];
+
+// 2. Добавляем аутентификацию JWT
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        // Адрес вашего Realm в Keycloak
+        options.Authority = $"{host}/realms/{realm}";
+        // ID клиента, для которого выпускаются токены
+        options.Audience = keycloakConfig["ClientId"];
+
+        // Для локальной разработки по HTTP (без HTTPS)
+        options.RequireHttpsMetadata = false;
+
+        // Стандартные проверки токена
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true
+        };
+    });
+
+// 3. Добавляем сервисы авторизации
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -56,6 +88,9 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseAuthorization();
+
+app.UseAuthentication(); // Сначала проверяем, кто пришел
+app.UseAuthorization();  // Затем проверяем, что ему можно
 
 app.MapControllers();
 

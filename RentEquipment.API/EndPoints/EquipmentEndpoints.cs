@@ -14,7 +14,8 @@ namespace RentEquipment.API.EndPoints
         {
             var group = routes.MapGroup("/api/equipment")
                               .WithTags(nameof(Equipment))
-                              .DisableAntiforgery(); // Обязательно для приема Multipart/FormData
+                              .DisableAntiforgery() // Обязательно для приема Multipart/FormData
+                              .RequireAuthorization("admin");
 
             // ============================================================
             // GET: /api/equipment
