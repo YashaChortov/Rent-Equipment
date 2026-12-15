@@ -1,4 +1,7 @@
-﻿using RentEquipment.UI.Services.CategoryService;
+﻿using RentEquipment.UI.HelperClasses;
+using RentEquipment.UI.Services.Authentication;
+using RentEquipment.UI.Services.CategoryService;
+using RentEquipment.UI.Services.FileService;
 using RentEquipment.UI.Services.ProductService;
 
 namespace RentEquipment.UI.Extensions
@@ -7,19 +10,26 @@ namespace RentEquipment.UI.Extensions
     {
         public static void RegisterCustomServices(this WebApplicationBuilder builder)
         {
-            // Memory-вариант (старое)
-            //builder.Services.AddScoped<ICategoryService, MemoryCategoryService>();
-            //builder.Services.AddScoped<IProductService, MemoryProductService>();
-
-
-            // регистрация HttpClient
-            // Конфигурация UriData — привязка секции из appsettings.json
             builder.Services.Configure<UriData>(
                 builder.Configuration.GetSection("UriData"));
 
-            // API-версии сервисов (данные идут из RentEquipment.API)
             builder.Services.AddHttpClient<ICategoryService, ApiCategoryService>();
             builder.Services.AddHttpClient<IProductService, ApiProductService>();
+
+            // Keycloak 
+            builder.Services.Configure<KeycloakData>(
+                builder.Configuration.GetSection("Keycloak"));
+
+            builder.Services.AddHttpClient<ITokenAccessor, KeycloakTokenAccessor>();
+
+            // Файловый сервис
+            builder.Services.AddScoped<IFileService, LocalFileService>();
+
+            // HttpClient для AccountController
+            builder.Services.AddHttpClient<Controllers.AccountController>();
+
+            builder.Services.AddHttpClient(); // для AccountController
+            builder.Services.AddScoped<IFileService, LocalFileService>();
         }
     }
 }

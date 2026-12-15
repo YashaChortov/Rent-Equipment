@@ -1,0 +1,4 @@
+cd RentEquipment.API
+
+docker compose --env-file mysql.env up -d
+

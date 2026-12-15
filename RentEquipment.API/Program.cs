@@ -1,8 +1,8 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using RentEquipment.API.Data;
 using RentEquipment.API.EndPoints;
+using RentEquipment.API.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,8 +13,6 @@ var serverVersion = new MySqlServerVersion(new Version(8, 4, 0));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connString, serverVersion));
 
-//builder.Services.AddControllers();
-
 // Настройка JSON для MVC-контроллеров
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
@@ -23,7 +21,7 @@ builder.Services.AddControllers()
             System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
 
-// Настройка JSON для Minimal API (MapGet/MapPost и т.п.)
+// Настройка JSON для Minimal API
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
     options.SerializerOptions.ReferenceHandler =
@@ -33,40 +31,36 @@ builder.Services.ConfigureHttpJsonOptions(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Регистрациz MediatR и IHttpContextAccessor
+// Регистрация MediatR, IHttpContextAccessor, SaveImage
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(Program).Assembly));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<RentEquipment.API.Use_Cases.SaveImage>();
 
-// 1. Получаем настройки Keycloak
-var keycloakConfig = builder.Configuration.GetSection("Keycloak");
-var host = keycloakConfig["Host"];
-var realm = keycloakConfig["Realm"];
+// 1. Читаем настройки сервера аутентификации из appsettings.json
+var authServer = builder.Configuration
+    .GetSection("AuthServer")
+    .Get<AuthServerData>();
 
 // 2. Добавляем аутентификацию JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
+    .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
-        // Адрес вашего Realm в Keycloak
-        options.Authority = $"{host}/realms/{realm}";
-        // ID клиента, для которого выпускаются токены
-        options.Audience = keycloakConfig["ClientId"];
+        options.MetadataAddress =
+            $"{authServer.Host}/realms/{authServer.Realm}/.well-known/openid-configuration";
 
-        // Для локальной разработки по HTTP (без HTTPS)
+        options.Authority =
+            $"{authServer.Host}/realms/{authServer.Realm}";
+
+        options.Audience = "account";
+
+        // Для локальной разработки по HTTP.
+        // В рабочем проекте должно быть true.
         options.RequireHttpsMetadata = false;
-
-        // Стандартные проверки токена
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true
-        };
     });
 
-// 3. Добавляем сервисы авторизации
-builder.Services.AddAuthorization();
+// 3. Добавляем сервисы авторизации + политику admin
+builder.Services.AddAuthorization(opt =>
+    opt.AddPolicy("admin", p => p.RequireRole("POWER-USER")));
 
 var app = builder.Build();
 
@@ -86,8 +80,6 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
-
-app.UseAuthorization();
 
 app.UseAuthentication(); // Сначала проверяем, кто пришел
 app.UseAuthorization();  // Затем проверяем, что ему можно
