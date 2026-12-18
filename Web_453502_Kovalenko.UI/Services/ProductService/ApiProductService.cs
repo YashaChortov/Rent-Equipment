@@ -1,4 +1,5 @@
-﻿using System.Net.Http.Json;
+﻿using RentEquipment.UI.Services.Authentication;
+using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Options;
@@ -13,17 +14,40 @@ namespace RentEquipment.UI.Services.ProductService
         private readonly HttpClient _httpClient;
         private readonly UriData _uriData;
         private readonly JsonSerializerOptions _serializerOptions;
+        private readonly ITokenAccessor _tokenAccessor;
 
-        public ApiProductService(HttpClient httpClient, IOptions<UriData> uriData)
-        {
-            _httpClient = httpClient;
-            _uriData = uriData.Value;
-
-            _serializerOptions = new JsonSerializerOptions
+        public ApiProductService(
+        HttpClient httpClient,
+        IOptions<UriData> uriData,
+        ITokenAccessor tokenAccessor)
             {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                PropertyNameCaseInsensitive = true
-            };
+                _httpClient = httpClient;
+                _uriData = uriData.Value;
+                _tokenAccessor = tokenAccessor;
+
+                _serializerOptions = new JsonSerializerOptions
+                {
+                    PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                    PropertyNameCaseInsensitive = true
+                };
+            }
+
+        // вспомогательный метод
+        private async Task<HttpResponseMessage> SendAuthorizedAsync(
+    HttpRequestMessage request)
+        {
+            // Получаем пользовательский токен.
+            await _tokenAccessor.SetAuthorizationHeaderAsync(
+                _httpClient, false);
+
+            // Переносим заголовок на конкретный запрос.
+            request.Headers.Authorization =
+                _httpClient.DefaultRequestHeaders.Authorization;
+
+            // Не оставляем токен в общих заголовках HttpClient.
+            _httpClient.DefaultRequestHeaders.Authorization = null;
+
+            return await _httpClient.SendAsync(request);
         }
 
         // ============================================================
@@ -122,7 +146,7 @@ namespace RentEquipment.UI.Services.ProductService
 
             try
             {
-                var response = await _httpClient.SendAsync(request);
+                using var response = await SendAuthorizedAsync(request);
 
                 if (!response.IsSuccessStatusCode)
                 {
@@ -161,8 +185,16 @@ namespace RentEquipment.UI.Services.ProductService
             }
 
             var request = new HttpRequestMessage(HttpMethod.Put, url) { Content = content };
-            var response = await _httpClient.SendAsync(request);
-            response.EnsureSuccessStatusCode();
+            using var response = await SendAuthorizedAsync(request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+
+                throw new HttpRequestException(
+                    $"Ошибка обновления оборудования: " +
+                    $"{response.StatusCode}. {error}");
+            }
         }
 
         // ============================================================
@@ -172,8 +204,20 @@ namespace RentEquipment.UI.Services.ProductService
         {
             var url = $"{_uriData.ApiUri}equipment/{id}";
 
-            var response = await _httpClient.DeleteAsync(url);
-            response.EnsureSuccessStatusCode();
+            using var request =
+                new HttpRequestMessage(HttpMethod.Delete, url);
+
+            using var response =
+                await SendAuthorizedAsync(request);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+
+                throw new HttpRequestException(
+                    $"Ошибка удаления оборудования: " +
+                    $"{response.StatusCode}. {error}");
+            }
         }
     }
 }

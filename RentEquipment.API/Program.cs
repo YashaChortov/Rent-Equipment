@@ -46,16 +46,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, options =>
     {
         options.MetadataAddress =
-            $"{authServer.Host}/realms/{authServer.Realm}/.well-known/openid-configuration";
+            $"{authServer.Host.TrimEnd('/')}/realms/{authServer.Realm}/.well-known/openid-configuration";
 
         options.Authority =
-            $"{authServer.Host}/realms/{authServer.Realm}";
+            $"{authServer.Host.TrimEnd('/')}/realms/{authServer.Realm}";
 
         options.Audience = "account";
 
-        // Для локальной разработки по HTTP.
-        // В рабочем проекте должно быть true.
         options.RequireHttpsMetadata = false;
+
+        // Не преобразовываем названия Claims автоматически.
+        options.MapInboundClaims = false;
+
+        // Keycloak передает имя пользователя в preferred_username.
+        options.TokenValidationParameters.NameClaimType =
+            "preferred_username";
+
+        // Роль администратора передается в Claim с именем role.
+        options.TokenValidationParameters.RoleClaimType =
+            "role";
     });
 
 // 3. Добавляем сервисы авторизации + политику admin

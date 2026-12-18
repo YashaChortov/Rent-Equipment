@@ -1,9 +1,13 @@
-﻿using Microsoft.AspNetCore.Authentication;
+﻿
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.Extensions.Options;
+
 using RentEquipment.UI.HelperClasses;
+
 using System.Net.Http.Headers;
 using System.Security.Authentication;
-using System.Text.Json.Nodes;
+using System.Text.Json;
 
 namespace RentEquipment.UI.Services.Authentication
 {
@@ -23,49 +27,98 @@ namespace RentEquipment.UI.Services.Authentication
             _tokenHttpClient = httpClient;
         }
 
-        public async Task SetAuthorizationHeaderAsync(HttpClient httpClient, bool isClient)
+        // Добавляем Bearer-токен к HttpClient.
+        public async Task SetAuthorizationHeaderAsync(
+            HttpClient httpClient,
+            bool isClient)
         {
             string token = isClient
                 ? await GetClientToken()
                 : await GetUserToken();
 
             httpClient.DefaultRequestHeaders.Authorization =
-                new AuthenticationHeaderValue("bearer", token);
+                new AuthenticationHeaderValue("Bearer", token);
         }
 
+        // Получение токена пользователя.
         private async Task<string> GetUserToken()
         {
             var context = _contextAccessor.HttpContext;
 
-            var authSession = await context!.AuthenticateAsync("keycloak");
-            if (authSession?.Principal == null)
+            if (context == null)
             {
-                throw new AuthenticationException("Пользователь не авторизован");
+                throw new AuthenticationException(
+                    "HttpContext отсутствует");
             }
 
-            return await context.GetTokenAsync("keycloak", "access_token")
-                   ?? throw new AuthenticationException("Токен пользователя не найден");
+            // Проверяем Cookie-сессию.
+            var authSession = await context.AuthenticateAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme);
+
+            if (!authSession.Succeeded ||
+                authSession.Principal?.Identity?.IsAuthenticated != true)
+            {
+                throw new AuthenticationException(
+                    "Пользователь не авторизован");
+            }
+
+            // Получаем access_token из Cookie.
+            var token = await context.GetTokenAsync(
+                CookieAuthenticationDefaults.AuthenticationScheme,
+                "access_token");
+
+            if (string.IsNullOrWhiteSpace(token))
+            {
+                throw new AuthenticationException(
+                    "Токен пользователя не найден");
+            }
+
+            return token;
         }
 
+        // Получение токена приложения.
         private async Task<string> GetClientToken()
         {
             var requestUri =
-                $"{_options.Host}/realms/{_options.Realm}/protocol/openid-connect/token";
+                $"{_options.Host.TrimEnd('/')}/realms/{_options.Realm}/protocol/openid-connect/token";
 
-            HttpContent content = new FormUrlEncodedContent(new[]
+            using var content = new FormUrlEncodedContent(new[]
             {
-                new KeyValuePair<string, string>("client_id", _options.ClientId),
-                new KeyValuePair<string, string>("grant_type", "client_credentials"),
-                new KeyValuePair<string, string>("client_secret", _options.ClientSecret)
+                new KeyValuePair<string, string>(
+                    "client_id", _options.ClientId),
+
+                new KeyValuePair<string, string>(
+                    "grant_type", "client_credentials"),
+
+                new KeyValuePair<string, string>(
+                    "client_secret", _options.ClientSecret)
             });
 
-            var response = await _tokenHttpClient.PostAsync(requestUri, content);
+            using var response =
+                await _tokenHttpClient.PostAsync(requestUri, content);
+
+            var responseBody =
+                await response.Content.ReadAsStringAsync();
 
             if (!response.IsSuccessStatusCode)
-                throw new HttpRequestException(response.StatusCode.ToString());
+            {
+                throw new HttpRequestException(
+                    $"Ошибка получения токена Keycloak: " +
+                    $"{response.StatusCode}. {responseBody}");
+            }
 
-            var jsonString = await response.Content.ReadAsStringAsync();
-            return JsonObject.Parse(jsonString)["access_token"]!.GetValue<string>();
+            using var json = JsonDocument.Parse(responseBody);
+
+            if (!json.RootElement.TryGetProperty(
+                    "access_token", out var tokenElement))
+            {
+                throw new AuthenticationException(
+                    "Keycloak не вернул access_token");
+            }
+
+            return tokenElement.GetString()
+                ?? throw new AuthenticationException(
+                    "Получен пустой access_token");
         }
     }
 }

@@ -1,16 +1,19 @@
+using System.Security.Claims;
+using System.Text.Json;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
+
 using RentEquipment.UI.Extensions;
 using RentEquipment.UI.HelperClasses;
-using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// Регистрация собственных сервисов.
 builder.RegisterCustomServices();
 
-//builder.Services.AddRazorPages();
+builder.Services.AddControllersWithViews();
+
+// Закрываем область Admin от пользователей без POWER-USER.
 builder.Services.AddRazorPages(options =>
 {
     options.Conventions.AuthorizeAreaFolder(
@@ -18,162 +21,137 @@ builder.Services.AddRazorPages(options =>
         "/",
         "admin");
 });
-builder.Services.AddControllersWithViews();
-builder.Services.AddHttpContextAccessor();
 
+// Данные Keycloak.
 var keycloakData = builder.Configuration
     .GetSection("Keycloak")
-    .Get<KeycloakData>()!;
+    .Get<KeycloakData>()
+    ?? throw new InvalidOperationException(
+        "Не найдены настройки Keycloak");
 
-var baseRealmUrl = $"{keycloakData.Host}/realms/{keycloakData.Realm}";
+// Адрес Realm.
+var authority =
+    $"{keycloakData.Host.TrimEnd('/')}/realms/{keycloakData.Realm}";
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultScheme = CookieAuthenticationDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = "keycloak";
-})
-.AddCookie()
-.AddOpenIdConnect("keycloak", options =>
-{
-    options.Authority = baseRealmUrl;
+// --------------------------------------------------
+// АУТЕНТИФИКАЦИЯ
+// --------------------------------------------------
 
-    options.ClientId = keycloakData.ClientId;
-    options.ClientSecret = keycloakData.ClientSecret;
-
-    options.ResponseType = OpenIdConnectResponseType.Code;
-
-    options.Scope.Clear();
-    options.Scope.Add("openid");
-    options.Scope.Add("profile");
-    options.Scope.Add("email");
-
-    options.SaveTokens = true;
-    options.RequireHttpsMetadata = false;
-    options.GetClaimsFromUserInfoEndpoint = true;
-
-    options.TokenValidationParameters = new TokenValidationParameters
+builder.Services
+    .AddAuthentication(options =>
     {
-        NameClaimType = "preferred_username",
-        RoleClaimType = "role"
-    };
+        options.DefaultScheme =
+            CookieAuthenticationDefaults.AuthenticationScheme;
 
-    /*
-    options.Events = new OpenIdConnectEvents
+        options.DefaultChallengeScheme = "keycloak";
+    })
+
+    // Локальная Cookie-сессия приложения.
+    .AddCookie(options =>
     {
-        OnRedirectToIdentityProvider = context =>
-        {
-            Console.WriteLine(
-                "KEYCLOAK AUTHORIZATION ENDPOINT: " +
-                context.ProtocolMessage.IssuerAddress);
+        options.AccessDeniedPath = "/Account/AccessDenied";
+    })
 
-            return Task.CompletedTask;
-        }
-    };
-    */
-    options.Events = new OpenIdConnectEvents
+    // Аутентификация через Keycloak.
+    .AddOpenIdConnect("keycloak", options =>
     {
-        OnRedirectToIdentityProvider = context =>
+        options.Authority = authority;
+
+        options.MetadataAddress =
+            $"{authority}/.well-known/openid-configuration";
+
+        options.ClientId = keycloakData.ClientId;
+        options.ClientSecret = keycloakData.ClientSecret;
+
+        options.SignInScheme =
+            CookieAuthenticationDefaults.AuthenticationScheme;
+
+        options.ResponseType = "code";
+
+        // Сохраняем access_token в Cookie-сессии.
+        options.SaveTokens = true;
+
+        // Запрашиваем пользовательские Claims.
+        options.GetClaimsFromUserInfoEndpoint = true;
+
+        // Keycloak работает локально по HTTP.
+        options.RequireHttpsMetadata = false;
+
+        // Сохраняем исходные названия Claims.
+        options.MapInboundClaims = false;
+
+        options.Scope.Clear();
+        options.Scope.Add("openid");
+        options.Scope.Add("profile");
+        options.Scope.Add("email");
+        options.Scope.Add("roles");
+
+        // Настраиваем имена Claims.
+        options.TokenValidationParameters.NameClaimType =
+            "preferred_username";
+
+        options.TokenValidationParameters.RoleClaimType =
+            "role";
+
+        options.Events.OnTokenValidated = context =>
         {
-            Console.WriteLine(
-                "KEYCLOAK AUTHORIZATION ENDPOINT: " +
-                context.ProtocolMessage.IssuerAddress);
+            var identity = context.Principal?.Identity as ClaimsIdentity;
 
-            return Task.CompletedTask;
-        },
+            if (identity == null)
+                return Task.CompletedTask;
 
-        OnTokenValidated = context =>
-        {
-            Console.WriteLine("=== KEYCLOAK ROLE CLAIMS ===");
+            // Keycloak передаёт Realm Roles внутри realm_access.roles.
+            var realmAccessClaim = context.Principal?
+                .FindFirst("realm_access");
 
-            var claims = context.Principal?.Claims;
-
-            if (claims != null)
+            if (realmAccessClaim != null)
             {
-                foreach (var claim in claims)
+                try
                 {
-                    if (claim.Type.Contains(
-                            "role",
-                            StringComparison.OrdinalIgnoreCase)
-                        || claim.Type.Contains(
-                            "realm_access",
-                            StringComparison.OrdinalIgnoreCase)
-                        || claim.Type.Contains(
-                            "resource_access",
-                            StringComparison.OrdinalIgnoreCase))
+                    using var document =
+                        JsonDocument.Parse(realmAccessClaim.Value);
+
+                    if (document.RootElement.TryGetProperty(
+                            "roles", out var roles))
                     {
-                        Console.WriteLine(
-                            $"{claim.Type}: {claim.Value}");
+                        foreach (var role in roles.EnumerateArray())
+                        {
+                            var roleName = role.GetString();
+
+                            if (!string.IsNullOrEmpty(roleName) &&
+                                !identity.HasClaim("role", roleName))
+                            {
+                                identity.AddClaim(
+                                    new Claim("role", roleName));
+                            }
+                        }
                     }
+                }
+                catch (JsonException)
+                {
+                    // Некорректный realm_access пропускаем.
                 }
             }
 
-            Console.WriteLine("=== END ROLE CLAIMS ===");
-
             return Task.CompletedTask;
-        }
-    };
-});
+        };
+    });
+
+// --------------------------------------------------
+// АВТОРИЗАЦИЯ
+// --------------------------------------------------
 
 builder.Services.AddAuthorization(options =>
 {
-    options.AddPolicy("admin",
-        policy => policy.RequireRole("POWER-USER"));
+    options.AddPolicy("admin", policy =>
+        policy.RequireRole("POWER-USER"));
 });
 
+// --------------------------------------------------
+// СОЗДАНИЕ ПРИЛОЖЕНИЯ
+// --------------------------------------------------
+
 var app = builder.Build();
-
-// ----
-using var httpClient = new HttpClient();
-
-var discoveryUrl =
-    $"{baseRealmUrl}/.well-known/openid-configuration";
-
-var discoveryResponse =
-    await httpClient.GetStringAsync(discoveryUrl);
-
-Console.WriteLine("=== RAW KEYCLOAK DISCOVERY ===");
-Console.WriteLine(discoveryResponse);
-Console.WriteLine("=== END RAW DISCOVERY ===");
-
-// -
-var parsedConfiguration =
-    OpenIdConnectConfiguration.Create(discoveryResponse);
-
-Console.WriteLine("=== PARSER TEST ===");
-Console.WriteLine($"Issuer: {parsedConfiguration.Issuer}");
-Console.WriteLine($"AuthorizationEndpoint: {parsedConfiguration.AuthorizationEndpoint}");
-Console.WriteLine($"TokenEndpoint: {parsedConfiguration.TokenEndpoint}");
-Console.WriteLine("=== END PARSER TEST ===");
-
-// -
-
-var oidcOptions = app.Services
-    .GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>()
-    .Get("keycloak");
-
-Console.WriteLine("=== KEYCLOAK DIAGNOSTICS ===");
-Console.WriteLine($"Authority: {oidcOptions.Authority}");
-Console.WriteLine($"MetadataAddress: {oidcOptions.MetadataAddress}");
-Console.WriteLine($"ConfigurationManager is null: {oidcOptions.ConfigurationManager == null}");
-
-try
-{
-    var configuration = await oidcOptions.ConfigurationManager!
-        .GetConfigurationAsync(CancellationToken.None);
-
-    Console.WriteLine($"Issuer: {configuration.Issuer}");
-    Console.WriteLine($"AuthorizationEndpoint: {configuration.AuthorizationEndpoint}");
-    Console.WriteLine($"TokenEndpoint: {configuration.TokenEndpoint}");
-}
-catch (Exception ex)
-{
-    Console.WriteLine("KEYCLOAK DISCOVERY ERROR:");
-    Console.WriteLine(ex.ToString());
-}
-
-Console.WriteLine("=== END DIAGNOSTICS ===");
-
-// ----
 
 if (!app.Environment.IsDevelopment())
 {
@@ -182,17 +160,23 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
 app.UseStaticFiles();
+
 app.UseRouting();
 
+// Сначала аутентификация.
 app.UseAuthentication();
+
+// Затем авторизация.
 app.UseAuthorization();
 
+// MVC.
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
-//app.MapRazorPages().RequireAuthorization("admin");
+// Razor Pages.
 app.MapRazorPages();
 
 app.Run();

@@ -1,4 +1,6 @@
-﻿using RentEquipment.UI.HelperClasses;
+﻿
+using RentEquipment.UI.HelperClasses;
+
 using RentEquipment.UI.Services.Authentication;
 using RentEquipment.UI.Services.CategoryService;
 using RentEquipment.UI.Services.FileService;
@@ -8,28 +10,37 @@ namespace RentEquipment.UI.Extensions
 {
     public static class HostingExtensions
     {
-        public static void RegisterCustomServices(this WebApplicationBuilder builder)
+        public static void RegisterCustomServices(
+            this WebApplicationBuilder builder)
         {
+            // Настройки API.
             builder.Services.Configure<UriData>(
                 builder.Configuration.GetSection("UriData"));
 
-            builder.Services.AddHttpClient<ICategoryService, ApiCategoryService>();
-            builder.Services.AddHttpClient<IProductService, ApiProductService>();
-
-            // Keycloak 
+            // Настройки Keycloak.
             builder.Services.Configure<KeycloakData>(
                 builder.Configuration.GetSection("Keycloak"));
 
-            builder.Services.AddHttpClient<ITokenAccessor, KeycloakTokenAccessor>();
+            // Контекст пользователя.
+            builder.Services.AddHttpContextAccessor();
 
-            // Файловый сервис
-            builder.Services.AddScoped<IFileService, LocalFileService>();
+            // HttpClient для API.
+            builder.Services.AddHttpClient<
+                ICategoryService, ApiCategoryService>();
 
-            // HttpClient для AccountController
-            builder.Services.AddHttpClient<Controllers.AccountController>();
+            builder.Services.AddHttpClient<
+                IProductService, ApiProductService>();
 
-            builder.Services.AddHttpClient(); // для AccountController
-            builder.Services.AddScoped<IFileService, LocalFileService>();
+            // Получение токенов Keycloak.
+            builder.Services.AddHttpClient<
+                ITokenAccessor, KeycloakTokenAccessor>();
+
+            // Сервис сохранения файлов.
+            builder.Services.AddScoped<
+                IFileService, LocalFileService>();
+
+            // Обычный HttpClient для AccountController.
+            builder.Services.AddHttpClient();
         }
     }
 }

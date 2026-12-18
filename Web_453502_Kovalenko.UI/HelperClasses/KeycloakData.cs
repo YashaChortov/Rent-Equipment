@@ -2,9 +2,12 @@
 {
     public class KeycloakData
     {
-        public string Host { get; set; }
-        public string Realm { get; set; }
-        public string ClientId { get; set; }
-        public string ClientSecret { get; set; }
+        public string Host { get; set; } = string.Empty;
+
+        public string Realm { get; set; } = string.Empty;
+
+        public string ClientId { get; set; } = string.Empty;
+
+        public string ClientSecret { get; set; } = string.Empty;
     }
 }

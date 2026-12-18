@@ -59,12 +59,13 @@ namespace RentEquipment.API.EndPoints
 
                 return TypedResults.Ok(
                     ResponseData<ListModel<Equipment>>.Success(listModel));
-            });
+            })
+            .AllowAnonymous();
 
-            // ============================================================
-            // GET: /api/equipment/{id}
-            // ============================================================
-            group.MapGet("/{id}", async Task<Results<Ok<Equipment>, NotFound>> (
+        // ============================================================
+        // GET: /api/equipment/{id}
+        // ============================================================
+        group.MapGet("/{id}", async Task<Results<Ok<Equipment>, NotFound>> (
                 AppDbContext db,
                 int id) =>
             {
@@ -76,7 +77,8 @@ namespace RentEquipment.API.EndPoints
                     ? TypedResults.Ok(equipment)
                     : TypedResults.NotFound();
             })
-            .WithName("GetEquipmentById");
+            .WithName("GetEquipmentById")
+            .AllowAnonymous();
 
             // ============================================================
             // POST: /api/equipment
