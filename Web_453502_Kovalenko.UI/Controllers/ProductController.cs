@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using RentEquipment.UI.Extensions;
 using RentEquipment.UI.Services.CategoryService;
 using RentEquipment.UI.Services.ProductService;
 
@@ -9,34 +10,58 @@ namespace RentEquipment.UI.Controllers
         private readonly IProductService _productService;
         private readonly ICategoryService _categoryService;
 
-        // Внедряем оба сервиса через конструктор
-        public ProductController(IProductService productService,
-                                 ICategoryService categoryService)
+        public ProductController(
+            IProductService productService,
+            ICategoryService categoryService)
         {
             _productService = productService;
             _categoryService = categoryService;
         }
 
-        // GET: /Product  или  /Product/Index
-        public async Task<IActionResult> Index(string? category, int pageNo = 1)
+        [HttpGet("/Catalog")]
+        [HttpGet("/Catalog/{category?}")]
+        public async Task<IActionResult> Index(
+            string? category,
+            int pageNo = 1)
         {
-            // Список всех категорий — для выпадающего меню
-            var categoriesResponse = await _categoryService.GetCategoryListAsync();
-            if (!categoriesResponse.Successfull)
+            var categoriesResponse =
+                await _categoryService.GetCategoryListAsync();
+
+            if (!categoriesResponse.Successfull ||
+                categoriesResponse.Data == null)
+            {
                 return NotFound(categoriesResponse.ErrorMessage);
+            }
+
             ViewData["categories"] = categoriesResponse.Data;
 
-            // Имя текущей категории (для отображения в кнопке dropdown)
             var currentCategory = category == null
                 ? "Все"
-                : categoriesResponse.Data!
-                    .FirstOrDefault(c => c.NormalizedName.Equals(category))?.Name ?? "Все";
+                : categoriesResponse.Data
+                    .FirstOrDefault(c =>
+                        c.NormalizedName.Equals(
+                            category,
+                            StringComparison.OrdinalIgnoreCase))
+                    ?.Name ?? "Все";
+
             ViewData["currentCategory"] = currentCategory;
 
-            // Список оборудования (с фильтром)
-            var productResponse = await _productService.GetProductListAsync(category, pageNo);
-            if (!productResponse.Successfull)
+            var productResponse =
+                await _productService.GetProductListAsync(
+                    category, pageNo);
+
+            if (!productResponse.Successfull ||
+                productResponse.Data == null)
+            {
                 return NotFound(productResponse.ErrorMessage);
+            }
+
+            if (Request.IsAjaxRequest())
+            {
+                return PartialView(
+                    "_ListPartial",
+                    productResponse.Data);
+            }
 
             return View(productResponse.Data);
         }

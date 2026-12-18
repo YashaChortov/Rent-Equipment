@@ -1,6 +1,6 @@
-﻿
+﻿using RentEquipment.Domain.Models;
+using RentEquipment.UI.Models;
 using RentEquipment.UI.HelperClasses;
-
 using RentEquipment.UI.Services.Authentication;
 using RentEquipment.UI.Services.CategoryService;
 using RentEquipment.UI.Services.FileService;
@@ -23,6 +23,9 @@ namespace RentEquipment.UI.Extensions
 
             // Контекст пользователя.
             builder.Services.AddHttpContextAccessor();
+
+            // Корзина на основе пользовательской сессии.
+            builder.Services.AddScoped<Cart, SessionCart>();
 
             // HttpClient для API.
             builder.Services.AddHttpClient<

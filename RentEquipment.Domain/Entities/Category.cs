@@ -1,4 +1,7 @@
-﻿namespace RentEquipment.Domain.Entities
+﻿
+using System.Text.Json.Serialization;
+
+namespace RentEquipment.Domain.Entities
 {
     /// <summary>
     /// Категория оборудования (например: «Дрели», «Перфораторы», «Генераторы»)
@@ -19,6 +22,7 @@
         /// <summary>
         /// Навигационное свойство: одна категория содержит много единиц оборудования
         /// </summary>
+        [JsonIgnore]
         public List<Equipment> Equipments { get; set; } = new();
     }
 }

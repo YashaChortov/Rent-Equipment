@@ -69,8 +69,11 @@ namespace RentEquipment.UI.Services.ProductService
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    return ResponseData<ListModel<Equipment>>
-                        .Error($"Данные не получены от сервера. Error: {response.StatusCode}");
+                    var errorBody = await response.Content.ReadAsStringAsync();
+
+                    return ResponseData<ListModel<Equipment>>.Error(
+                        $"API вернул {(int)response.StatusCode} " +
+                        $"{response.StatusCode}. Ответ: {errorBody}");
                 }
 
                 var data = await response.Content

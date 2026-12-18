@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using RentEquipment.API.Data;
 using RentEquipment.API.EndPoints;
 using RentEquipment.API.Models;
+using Microsoft.Extensions.Caching.Hybrid;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,6 +13,17 @@ var serverVersion = new MySqlServerVersion(new Version(8, 4, 0));
 // Add services to the container.
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseMySql(connString, serverVersion));
+
+// Hybrid Cache: локальный и распределённый кэш.
+builder.Services.AddHybridCache();
+
+// Redis.
+builder.Services.AddStackExchangeRedisCache(options =>
+{
+    options.InstanceName = "RentEquipment_";
+    options.Configuration =
+        builder.Configuration.GetConnectionString("Redis");
+});
 
 // Настройка JSON для MVC-контроллеров
 builder.Services.AddControllers()

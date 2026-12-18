@@ -1,4 +1,26 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿$(document).ready(function () {
 
-// Write your JavaScript code.
+    // Обработка нажатия на кнопки пейджера.
+    // Делегирование нужно, потому что пейджер обновляется через AJAX.
+    $(document).on("click", "#product-list .page-link", function (event) {
+
+        event.preventDefault();
+
+        const url = $(this).attr("href");
+
+        if (!url || url === "#") {
+            return;
+        }
+
+        $("#product-list").load(url, function (response, status) {
+
+            if (status === "error") {
+                console.error("Не удалось загрузить страницу каталога.");
+            }
+        });
+
+        // Обновляем адресную строку без полной перезагрузки.
+        window.history.pushState({}, "", url);
+    });
+
+});

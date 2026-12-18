@@ -13,6 +13,17 @@ builder.RegisterCustomServices();
 
 builder.Services.AddControllersWithViews();
 
+// Хранилище для сессий.
+builder.Services.AddDistributedMemoryCache();
+
+// Сессии пользователей.
+builder.Services.AddSession(options =>
+{
+    options.IdleTimeout = TimeSpan.FromMinutes(30);
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
+});
+
 // Закрываем область Admin от пользователей без POWER-USER.
 builder.Services.AddRazorPages(options =>
 {
@@ -164,6 +175,7 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 
 app.UseRouting();
+app.UseSession();
 
 // Сначала аутентификация.
 app.UseAuthentication();

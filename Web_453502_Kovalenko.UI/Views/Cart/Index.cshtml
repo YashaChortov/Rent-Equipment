@@ -1,0 +1,89 @@
+﻿@model RentEquipment.Domain.Models.Cart
+
+@{
+    ViewBag.Title = "Корзина";
+}
+
+<h1>Корзина аренды</h1>
+
+@if (Model.CartItems.Count == 0)
+{
+    <div class="alert alert-info">
+        Корзина пока пуста.
+    </div>
+
+    <a asp-controller="Product"
+       asp-action="Index"
+       class="btn btn-primary">
+        Перейти в каталог
+    </a>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-striped align-middle">
+            <thead>
+                <tr>
+                    <th>Оборудование</th>
+                    <th>Цена за сутки</th>
+                    <th>Количество</th>
+                    <th>Сумма за сутки</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var entry in Model.CartItems.Values)
+                {
+                    <tr>
+                        <td>@entry.Item.Name</td>
+
+                        <td>
+                            @entry.Item.Price.ToString("0.00") руб.
+                        </td>
+
+                        <td>@entry.Count</td>
+
+                        <td>
+                            @((entry.Item.Price * entry.Count).ToString("0.00"))
+                            руб.
+                        </td>
+
+                        <td>
+                            <a asp-controller="Cart"
+                               asp-action="Remove"
+                               asp-route-id="@entry.Item.Id"
+                               class="btn btn-outline-danger btn-sm">
+                                Удалить
+                            </a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <th colspan="2">Итого:</th>
+                    <th>@Model.Count</th>
+                    <th colspan="2">
+                        @Model.Total.ToString("0.00") руб./сутки
+                    </th>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="d-flex gap-2">
+        <a asp-controller="Product"
+           asp-action="Index"
+           class="btn btn-outline-primary">
+            Продолжить выбор
+        </a>
+
+        <a asp-controller="Cart"
+           asp-action="Clear"
+           class="btn btn-outline-danger">
+            Очистить корзину
+        </a>
+    </div>
+}

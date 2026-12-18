@@ -1,18 +1,22 @@
 ﻿using Microsoft.AspNetCore.Mvc;
+using RentEquipment.Domain.Models;
 
 namespace RentEquipment.UI.ViewComponents
 {
     public class CartViewComponent : ViewComponent
     {
-        // Метод Invoke вызывается автоматически при обращении к компоненту
+        private readonly Cart _cart;
+
+        public CartViewComponent(Cart cart)
+        {
+            _cart = cart;
+        }
+
         public IViewComponentResult Invoke()
         {
-            // Пока просто заглушка: 0 товаров, сумма 0
-            // Позже здесь можно брать данные из сервиса/сессии
-            ViewData["Total"] = 0.0m;
-            ViewData["Count"] = 0;
+            ViewData["Total"] = _cart.Total;
+            ViewData["Count"] = _cart.Count;
 
-            // По умолчанию ищется представление Default.cshtml
             return View();
         }
     }
